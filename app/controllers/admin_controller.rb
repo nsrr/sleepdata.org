@@ -14,6 +14,19 @@ class AdminController < ApplicationController
   # GET /admin/agreement-reports
   def agreement_reports
     @agreements = Agreement.current.regular_members
+    @review_tags = Tag.review_tags.order(:name).to_a
+    # Counts for the status and tag tables in a few grouped queries instead of
+    # one query per cell.
+    @status_counts = @agreements.group(:status).count
+    @tag_status_counts = \
+      @agreements.joins(:tags).merge(Tag.current.where(id: @review_tags.map(&:id)))
+                 .group("tags.id", "agreements.status").count
+    @tag_totals = @tag_status_counts.each_with_object(Hash.new(0)) do |((tag_id, _status), count), totals|
+      totals[tag_id] += count
+    end
+    @agreement_events = AgreementEvent.with_current_agreement.regular_members
+                                      .where(event_type: ["user_submitted", "principal_reviewer_approved"])
+                                      .order(:event_at).to_a
   end
 
   # # GET /admin/roles

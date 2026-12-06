@@ -51,6 +51,8 @@ check the query count does not grow with the number of rows:
 - `preload_topic_reading` (`TopicsHelper`): the forum index.
 - `Dataset.role_users_by_dataset`: reviewers, editors, and viewers for the admin
   Roles on Datasets page (four queries instead of three per dataset).
+- `AdminController#agreement_reports`: status and tag counts for the Agreement
+  Reports page come from grouped queries rather than one query per table cell.
 
 ## Setting up Daily Digest Emails
 

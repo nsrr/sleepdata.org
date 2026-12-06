@@ -13,6 +13,8 @@
   - Faster admin roles page: reviewers, editors, and viewers for all datasets
     are loaded in four queries instead of three per dataset (about 190 queries
     down to about 18)
+  - Faster admin agreement reports page: status and tag counts are now grouped
+    queries instead of one query per table cell (69 queries down to 16)
 
 ## 62.0.0 (December 6, 2026)
 

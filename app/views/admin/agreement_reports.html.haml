@@ -17,17 +17,17 @@
       %tr
         %th Total
         - DataRequest::STATUS.each do |label, status|
-          - count = @agreements.where(status: status).count
+          - count = @status_counts[status].to_i
           %th= link_to count, reviews_path(status: status)
-        %th= link_to @agreements.count, reviews_path
+        %th= link_to @status_counts.values.sum, reviews_path
 
-    - Tag.review_tags.order(:name).each do |tag|
+    - @review_tags.each do |tag|
       %tr
         %td= tag.name
         - DataRequest::STATUS.each do |label, status|
-          - count = @agreements.where(status: status).with_tag(tag).count
+          - count = @tag_status_counts[[tag.id, status]].to_i
           %td= link_to (count == 0 ? "-" : count), reviews_path(status: status, tag_id: tag.id)
-        %td= link_to @agreements.with_tag(tag.id).count, reviews_path(tag_id: tag.id)
+        %td= link_to @tag_totals[tag.id], reviews_path(tag_id: tag.id)
 
 .dashboard-container.dashboard-table
   %table.table.table-striped.table-borderless.table-sticky
@@ -38,7 +38,7 @@
         %th Approved
     %tfoot
       %tr
-        - agreement_events = AgreementEvent.with_current_agreement.regular_members.where(event_type: ["user_submitted", "principal_reviewer_approved"])
+        - agreement_events = @agreement_events
         %th Total
         %th
           - count = agreement_events.select{|ae| ae.event_type == "user_submitted"}.count
@@ -46,7 +46,7 @@
         %th
           - count = agreement_events.select{|ae| ae.event_type == "principal_reviewer_approved"}.count
           = count == 0 ? "-" : count
-    - AgreementEvent.with_current_agreement.regular_members.where(event_type: ["user_submitted", "principal_reviewer_approved"]).order(:event_at).group_by{|ae| [ae.event_at.year, ae.event_at.month]}.each do |(year, month), agreement_events|
+    - @agreement_events.group_by{|ae| [ae.event_at.year, ae.event_at.month]}.each do |(year, month), agreement_events|
       %tr
         %td
           = Date::ABBR_MONTHNAMES[month]

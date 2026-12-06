@@ -134,6 +134,43 @@ class AdminControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "agreement reports counts match per cell queries" do
+    login(@admin)
+    get admin_agreement_reports_url
+    assert_response :success
+    agreements = Agreement.current.regular_members
+    assert_equal agreements.group(:status).count, assigns(:status_counts)
+    tags = Tag.review_tags.order(:name).to_a
+    assert_operator tags.size, :>, 1
+    nonzero = 0
+    tags.each do |tag|
+      assert_equal agreements.with_tag(tag.id).count, assigns(:tag_totals)[tag.id], "total differs for #{tag.name}"
+      DataRequest::STATUS.each do |_label, status|
+        expected = agreements.where(status: status).with_tag(tag).count
+        nonzero += 1 if expected.positive?
+        assert_equal expected, assigns(:tag_status_counts)[[tag.id, status]].to_i, "#{tag.name} #{status} differs"
+      end
+    end
+    assert_operator nonzero, :>, 0
+  end
+
+  test "agreement reports query count does not grow with the number of tags" do
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get admin_agreement_reports_url
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    login(@admin)
+    baseline = count_queries.call
+    5.times { |i| Tag.create!(name: "Extra tag #{i}", tag_type: "agreement", user: @admin, color: "#000000") }
+    assert_equal baseline, count_queries.call
+  end
+
   test "should not get agreement reports for non admin" do
     get admin_agreement_reports_url
     assert_redirected_to new_user_session_url
