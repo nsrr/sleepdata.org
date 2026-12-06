@@ -31,6 +31,7 @@ class Api::V1::DictionaryController < Api::V1::BaseController
     dataset_version = @dataset.dataset_versions.find_by(version: params[:version])
     if dataset_version
       @dataset.update dataset_version_id: dataset_version.id
+      @dataset.recompute_cached_stats!
       render json: { version_update: "success" }
     else
       render json: { version_update: "fail" }

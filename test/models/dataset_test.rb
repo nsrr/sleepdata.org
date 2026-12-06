@@ -52,4 +52,49 @@ class DatasetTest < ActiveSupport::TestCase
       assert_equal ids.uniq, ids
     end
   end
+
+  test "recompute_cached_stats! counts only current files and current version variables" do
+    dataset = datasets(:released)
+    expected_files = dataset.dataset_files.current.where(is_file: true)
+    assert_operator expected_files.count, :>, 0
+    # Deleted files, folders, and other dataset versions must not be counted.
+    deleted = dataset.dataset_files.current.where(is_file: true).first
+    deleted.update_columns(deleted: true)
+    expected_files = dataset.dataset_files.current.where(is_file: true)
+    other_version = dataset_versions(:released_two)
+    assert_not_equal dataset.dataset_version_id, other_version.id
+    variables(:one).update_columns(dataset_version_id: other_version.id)
+
+    dataset.update_columns(current_files_count: 0, current_files_size: 0, current_variables_count: 0)
+    dataset.recompute_cached_stats!
+
+    assert_equal expected_files.count, dataset.reload.current_files_count
+    assert_equal expected_files.sum(:file_size), dataset.current_files_size
+    assert_equal dataset.current_variables.count, dataset.current_variables_count
+    assert_equal dataset.variables.where(dataset_version_id: dataset.dataset_version_id).count, dataset.current_variables_count
+  end
+
+  test "recompute_cached_stats! is zero for a dataset without files or variables" do
+    dataset = datasets(:released)
+    dataset.dataset_files.update_all(deleted: true)
+    dataset.variables.update_all(dataset_version_id: nil)
+    dataset.update_columns(dataset_version_id: dataset_versions(:released_two).id)
+    dataset.update_columns(current_files_count: 5, current_files_size: 5, current_variables_count: 5)
+    dataset.recompute_cached_stats!
+    assert_equal [0, 0, 0], dataset.reload.slice(:current_files_count, :current_files_size, :current_variables_count).values
+  end
+
+  test "syncing files refreshes the cached stats" do
+    dataset = datasets(:released)
+    dataset.update_columns(current_files_count: 0, current_files_size: 0, current_variables_count: 0)
+    dataset.stub(:lock_folder!, nil) do
+      dataset.stub(:prune_existing_dataset_files, nil) do
+        dataset.stub(:generate_new_files_in_folder, nil) do
+          dataset.generate_new_files_in_folder_with_lock("")
+        end
+      end
+    end
+    assert_equal dataset.dataset_files.current.where(is_file: true).count, dataset.reload.current_files_count
+    assert_operator dataset.current_files_count, :>, 0
+  end
 end

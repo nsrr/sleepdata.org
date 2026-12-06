@@ -1,5 +1,12 @@
 ## 63.0.0
 
+### Enhancements
+- **Performance Changes**
+  - Faster datasets page: the file count, total file size, and variable count
+    shown on each dataset card are now cached on the dataset and refreshed when
+    files are synced or the default dictionary version changes (about 143
+    queries down to about 14 per page)
+
 ## 62.0.0 (December 6, 2026)
 
 ### Enhancements

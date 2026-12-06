@@ -140,6 +140,21 @@ class Dataset < ApplicationRecord
     variables.where(dataset_version_id: dataset_version)
   end
 
+  # Refreshes the file and variable statistics cached on the dataset (shown on
+  # the datasets index) so pages do not need to aggregate `dataset_files` and
+  # `variables` for every dataset on every load. Called after files are synced
+  # and when the default dictionary version changes.
+  def recompute_cached_stats!
+    files_count, files_size = dataset_files.current.where(is_file: true).pick(
+      Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(file_size), 0)")
+    )
+    update_columns(
+      current_files_count: files_count.to_i,
+      current_files_size: files_size.to_i,
+      current_variables_count: current_variables.count
+    )
+  end
+
   def editor?(current_user)
     return false unless current_user
 
@@ -208,6 +223,7 @@ class Dataset < ApplicationRecord
     lock_folder!(path)
     prune_existing_dataset_files(path, recompute: recompute)
     generate_new_files_in_folder(path)
+    recompute_cached_stats!
   ensure
     lock_file = File.join(files_folder, path.to_s, ".sleepdata.md5inprogress")
     File.delete(lock_file) if File.exist?(lock_file) && File.file?(lock_file)

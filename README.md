@@ -16,6 +16,21 @@ resubmission); it takes effect on the next deploy. If the file is empty or
 missing, no notice is shown. Dataset specific text can still be added per
 dataset with the dataset's "Request Warning" setting.
 
+## Cached Dataset Statistics
+
+The datasets index shows each dataset's file count, total file size, and
+variable count. These are cached on the `datasets` table
+(`current_files_count`, `current_files_size`, `current_variables_count`) instead
+of being aggregated for every card on every page load. They are refreshed by
+`Dataset#recompute_cached_stats!`, which runs after a file sync (the
+`refresh`/folder index recompute API and the editor's reset index) and when the
+default dictionary version changes (`update_default_version`). The migration
+backfills existing datasets. To refresh a dataset manually:
+
+```
+RAILS_ENV=production rails runner 'Dataset.find_by_param("shhs").recompute_cached_stats!'
+```
+
 ## Setting up Daily Digest Emails
 
 Edit Cron Jobs `sudo crontab -e` to run the task `lib/tasks/daily_digest.rake`

@@ -296,4 +296,45 @@ class DatasetsControllerTest < ActionDispatch::IntegrationTest
     get pages_dataset_url(id: @dataset, path: "subfolder/subsubfolder/3.md", format: "html")
     assert_redirected_to pages_dataset_url(assigns(:dataset), path: "subfolder")
   end
+
+  test "should show cached file and variable counts on index" do
+    dataset = datasets(:released)
+    dataset.update_columns(current_files_count: 1234, current_files_size: 5.megabytes, current_variables_count: 42)
+    get datasets_url
+    assert_response :success
+    assert_select "#dataset-card-#{dataset.id}", text: /1,234 Files/
+    assert_select "#dataset-card-#{dataset.id}", text: /5 MB/
+    assert_select "#dataset-card-#{dataset.id}", text: /42 Variables/
+  end
+
+  test "should hide file and variable counts on index when cached counts are zero" do
+    dataset = datasets(:released)
+    dataset.update_columns(current_files_count: 0, current_files_size: 0, current_variables_count: 0)
+    get datasets_url
+    assert_response :success
+    assert_select "#dataset-card-#{dataset.id}", text: /Files/, count: 0
+    assert_select "#dataset-card-#{dataset.id}", text: /Variables/, count: 0
+  end
+
+  test "datasets index query count does not grow with the number of datasets" do
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get datasets_url
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    baseline = count_queries.call
+    5.times do |i|
+      Dataset.create!(
+        user: users(:admin), organization: organizations(:one), name: "Extra #{i}", slug: "extra-#{i}",
+        released: true, release_date: Time.zone.today, description: "Extra dataset #{i}",
+        current_files_count: 3, current_files_size: 1024, current_variables_count: 3
+      )
+    end
+    assert_equal baseline, count_queries.call
+  end
 end

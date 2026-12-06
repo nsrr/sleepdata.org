@@ -126,22 +126,22 @@
                   = "#{dataset.slug.upcase}:"
                   = dataset.name
                 .d-inline-block.d-lg-none= dataset.slug.upcase
-          - unless dataset.dataset_files.current.where(is_file: true).count.zero?
+          - unless dataset.current_files_count.zero?
             .dataset-card-footer-spacer|
             .dataset-card-footer-entry
               = link_to files_dataset_path(dataset), class: "no-underline" do
                 %small.d-inline-block.d-md-none Files
                 %small.d-none.d-md-inline-block
-                  = pluralize number_with_delimiter(dataset.dataset_files.current.where(is_file: true).count), "File"
+                  = pluralize number_with_delimiter(dataset.current_files_count), "File"
                   &middot;
-                  = number_to_human_size dataset.dataset_files.current.where(is_file: true).sum(:file_size)
-          - unless dataset.current_variables.count.zero?
+                  = number_to_human_size dataset.current_files_size
+          - unless dataset.current_variables_count.zero?
             .dataset-card-footer-spacer|
             .dataset-card-footer-entry
               = link_to dataset_variables_path(dataset), class: "no-underline" do
                 %small.d-inline-block.d-md-none Variables
                 %small.d-none.d-md-inline-block
-                  = pluralize number_with_delimiter(dataset.current_variables.count), "Variable"
+                  = pluralize number_with_delimiter(dataset.current_variables_count), "Variable"
       .dataset-card-footer.dataset-card-footer-request.d-block.d-lg-none
         .text-center.small= render "datasets/card_footer_request", dataset: dataset
 
