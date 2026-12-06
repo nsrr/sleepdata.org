@@ -53,6 +53,37 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil assigns(:topics)
   end
 
+  test "index query count does not grow with the number of topics" do
+    login(users(:regular))
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get topics_url
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    baseline = count_queries.call
+    10.times do |i|
+      user = User.create!(
+        username: "topicauthor#{i}", email: "topicauthor#{i}@example.com", password: "topicpassword#{i}12345",
+        not_covered_person_or_located_in_country_of_concern_attestation: "1"
+      )
+      user.update_columns(confirmed_at: Time.zone.now)
+      Topic.create!(user: user, title: "Author topic #{i}", slug: "author-topic-#{i}", description: "Reply #{i}")
+    end
+    assert_equal baseline, count_queries.call
+  end
+
+  test "should show reading state on index for logged in user" do
+    login(users(:regular))
+    get topics_url
+    assert_response :success
+    assert_select "td.topic-line-mark"
+  end
+
   test "should search index" do
     get topics_url, params: { s: "variable" }
     assert_response :success
