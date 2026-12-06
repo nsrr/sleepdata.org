@@ -1,4 +1,4 @@
-## 62.0.0
+## 62.0.0 (December 6, 2026)
 
 ### Enhancements
 - **General Changes**
