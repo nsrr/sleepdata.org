@@ -1,7 +1,28 @@
-## X.X.X
+## 62.0.0
 
+### Enhancements
 - **General Changes**
-  - Added Covered Person / Country of Concern attestation at registration and login
+  - Users must now attest that they are not a Covered Person (28 CFR Part 202)
+    and are not located in a Country of Concern when registering, signing in,
+    and signing in while starting a data request
+  - The date-time of a user's most recent attestation is now stored (token
+    logins do not record an attestation)
+  - Updated `robots.txt` to disallow `/search` and to block GPTBot
+  - Removed "Preview Online" links to the retired Altamira EDF viewer
+- **Dataset Request Changes**
+  - The notice shown on the page that precedes a data request now comes from
+    a single editable file, `config/data_request_notice.md`, and includes the
+    Covered Person / Country of Concern warning
+  - Updated the expected review time to up to three (3) weeks on the data
+    request start page and submission confirmation
+  - Data request PDFs now use the `soul` package for UTF-8 compatible
+    highlighting (replacing the obsolete `soulutf8` package)
+- **Performance Changes**
+  - Faster datasets page: the datasets a user can view are now found with
+    subqueries instead of one wide join, and dataset card data access is loaded
+    in two batched queries (about 350 queries down to about 145 per page)
+  - Faster forum index: per-topic reading state and topic authors are now
+    preloaded (about 120-200 queries down to 12-17 per page)
 
 ## 61.0.0 (September 21, 2025)
 
