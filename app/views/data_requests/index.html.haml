@@ -5,6 +5,8 @@
 - content_for :sidebar, render("internal/sidebar")
 
 - if @data_requests.present?
+  - preload_dataset_slugs(@data_requests)
+  - preload_data_request_details(@data_requests)
   - @data_requests.each do |data_request|
     = render "data_requests/show", data_request: data_request
   .center-horizontally= paginate @data_requests, theme: "bootstrap"

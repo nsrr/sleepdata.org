@@ -452,4 +452,38 @@ class DataRequestsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+
+  test "index query count does not depend on the number of data requests listed" do
+    user = users(:regular)
+    final_legal_document = final_legal_documents(:one)
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get data_requests_url
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    create_request = lambda do |status|
+      request = DataRequest.create!(
+        user: user, status: status, final_legal_document: final_legal_document,
+        approval_date: Time.zone.today, expiration_date: Time.zone.today + 1.year, comments: "Reviewed",
+        submitted_at: Time.zone.now, last_submitted_at: Time.zone.now
+      )
+      request.requests.create!(dataset: @released)
+      request.agreement_variables.create!(final_legal_document_variable: final_legal_document_variables(:full_name), value: "Name")
+      request
+    end
+    login(user)
+    DataRequest.where(user: user).update_all(user_id: users(:regular2).id)
+    # Fewer requests than fit on a page, so pagination does not change the count.
+    %w(started approved).each { |status| create_request.call(status) }
+    baseline = count_queries.call
+    assert_select ".card-data-request", count: 2
+    %w(resubmit submitted).each { |status| create_request.call(status) }
+    assert_equal baseline, count_queries.call
+    assert_select ".card-data-request", count: 4
+  end
 end

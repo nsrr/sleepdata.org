@@ -14,13 +14,22 @@ class FinalLegalDocumentPage < ApplicationRecord
   alias_method :legal_document, :final_legal_document
 
   # Methods
+  # Variables referenced by the page content (that still exist) as a relation,
+  # found with a single query instead of one per referenced variable.
   def variables
-    variable_ids = []
-    content.to_s.gsub(/\#{(\d+)}/) do
-      v = final_legal_document.final_legal_document_variables.find_by(id: $1)
-      variable_ids << v.id if v
-    end
+    variable_ids = content.to_s.scan(/\#{(\d+)}/).flatten.map(&:to_i).uniq
     final_legal_document.final_legal_document_variables.where(id: variable_ids)
+  end
+
+  # The page's variables, remembered on this record. Used when many data requests
+  # that share a published (not editable) legal document are listed together.
+  def preloaded_variables
+    @preloaded_variables ||= variables.to_a
+  end
+
+  def reload(*)
+    @preloaded_variables = nil
+    super
   end
 
   def readable_content
@@ -35,6 +44,7 @@ class FinalLegalDocumentPage < ApplicationRecord
   end
 
   def content=(content)
+    @preloaded_variables = nil
     content = content.to_s.gsub(/\<([\w\:]+)\>/m) { |m| variable_creation($1) } if final_legal_document
     self[:content] = content.try(:strip)
   end

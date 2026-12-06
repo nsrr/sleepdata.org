@@ -58,6 +58,12 @@ check the query count does not grow with the number of rows:
   replies, blog replies).
 - `preload_broadcast_replies_counts` (`BlogHelper`): reply counts and the
   preloaded authors and categories for the posts on the blog index.
+- `DataRequest#preload_coverage!`, `preload_dataset_slugs`, and
+  `preload_data_request_details`: progress, datasets, specific purpose, and
+  supporting documents for the data requests listed on `/data/requests`.
+  `preload_coverage!` remembers responses and page coverage on the record, so
+  only use it on records that are displayed and not modified afterwards (`reload`
+  clears it).
 
 ## Setting up Daily Digest Emails
 

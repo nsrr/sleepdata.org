@@ -1,7 +1,8 @@
-- if data_request.supporting_documents.present?
+- supporting_documents = supporting_documents_for(data_request)
+- if supporting_documents.present?
   .small.text-muted
     %strong Supporting Documents
-    - data_request.supporting_documents.order("lower(document)").each do |supporting_document|
+    - supporting_documents.each do |supporting_document|
       - if supporting_document.document.file.extension.casecmp("pdf").zero?
         = icon("far", "file-pdf")
       - else

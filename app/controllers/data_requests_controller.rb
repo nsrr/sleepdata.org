@@ -22,7 +22,9 @@ class DataRequestsController < ApplicationController
 
   # GET /data/requests
   def index
-    @data_requests = current_user.data_requests.order(id: :desc).page(params[:page]).per(5)
+    @data_requests = current_user.data_requests.includes(:agreement_variables, final_legal_document: :final_legal_document_pages)
+                                 .order(id: :desc).page(params[:page]).per(5)
+    @data_requests.each(&:preload_coverage!)
     render layout: "layouts/full_page_sidebar"
   end
 

@@ -125,12 +125,35 @@ class DataRequest < Agreement
     duly_authorized_representative_signed_at.present?
   end
 
+  # Loads the responses once and remembers the coverage of each page, so lists of
+  # data requests do not query for every page and variable repeatedly. Only call
+  # this when the data request will not change afterwards (it is cleared on reload).
+  def preload_coverage!
+    @agreement_variables_by_variable_id = agreement_variables.sort_by(&:id).index_by(&:final_legal_document_variable_id)
+    @coverage_by_page_id = {}
+    self
+  end
+
+  def reload(*)
+    @agreement_variables_by_variable_id = nil
+    @coverage_by_page_id = nil
+    super
+  end
+
   def coverage(final_legal_document_page)
+    return @coverage_by_page_id[final_legal_document_page.id] ||= compute_coverage(final_legal_document_page) if @coverage_by_page_id
+
+    compute_coverage(final_legal_document_page)
+  end
+
+  def compute_coverage(final_legal_document_page)
     response_count = 0
     variable_count = 0
-    final_legal_document_page.variables.where(required: true).each do |variable|
+    responses = @agreement_variables_by_variable_id || agreement_variables.order(:id).index_by(&:final_legal_document_variable_id)
+    variables = @coverage_by_page_id ? final_legal_document_page.preloaded_variables : final_legal_document_page.variables.to_a
+    variables.select(&:required).each do |variable|
       variable_count += 1
-      agreement_variable = agreement_variables.find_by(final_legal_document_variable_id: variable.id)
+      agreement_variable = responses[variable.id]
       next if agreement_variable&.resubmission_required?
       if variable.variable_type == "checkbox" && agreement_variable&.value == "1"
         response_count += 1
@@ -138,12 +161,12 @@ class DataRequest < Agreement
         response_count += 1
       end
     end
-    final_legal_document_page.variables.where(required: false).each do |variable|
-      agreement_variable = agreement_variables.find_by(final_legal_document_variable_id: variable.id)
-      variable_count += 1 if agreement_variable&.resubmission_required?
+    variables.reject(&:required).each do |variable|
+      variable_count += 1 if responses[variable.id]&.resubmission_required?
     end
     [response_count, variable_count]
   end
+  private :compute_coverage
 
   def complete?
     attestation_complete? && pages_complete? && datasets.count.positive?

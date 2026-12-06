@@ -19,6 +19,11 @@
     topics, blogs, and authors are preloaded (about 100 queries down to 18)
   - Faster blog page: reply counts, authors, and categories for the posts on the
     page are loaded together instead of per post (28 queries down to 16)
+  - Faster data requests page: progress, specific purpose, supporting
+    documents, and datasets for the listed data requests are loaded in a fixed
+    number of queries instead of per request, and the variables on a legal
+    document page are found with one query instead of one per variable (59
+    queries down to 26 for a user with many requests)
 
 ## 62.0.0 (December 6, 2026)
 
