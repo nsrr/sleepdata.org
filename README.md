@@ -6,6 +6,16 @@ National Sleep Research Resource
 
 The application that runs https://sleepdata.org. Using Rails 6.1+ and Ruby 3.1+.
 
+## Data Request Notice
+
+The warning shown to every user on the page that precedes a data request
+(`/data/requests/:dataset/start`) is markdown stored in
+`config/data_request_notice.md`. Edit that file to change it for all datasets
+(for example to add reminders about common reasons requests are sent back for
+resubmission); it takes effect on the next deploy. If the file is empty or
+missing, no notice is shown. Dataset specific text can still be added per
+dataset with the dataset's "Request Warning" setting.
+
 ## Setting up Daily Digest Emails
 
 Edit Cron Jobs `sudo crontab -e` to run the task `lib/tasks/daily_digest.rake`

@@ -2,6 +2,21 @@
 
 # Helps name data requests and display data request status.
 module DataRequestsHelper
+  # Global notice (markdown) shown to every user on the page that precedes the
+  # data request. Edit config/data_request_notice.md to change it. Returns nil
+  # when the file is missing or blank, in which case no notice is shown.
+  def data_request_notice
+    path = data_request_notice_path
+    return unless File.file?(path)
+
+    text = File.read(path).strip
+    simple_markdown(text) if text.present?
+  end
+
+  def data_request_notice_path
+    Rails.root.join("config", "data_request_notice.md")
+  end
+
   def name_of_datasets(data_request)
     slugs = data_request.datasets.order(:slug).pluck(:slug)
     case slugs.count

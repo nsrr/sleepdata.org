@@ -20,6 +20,12 @@ class DataRequestsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "should show global data request notice on start page" do
+    get data_requests_start_url(@released)
+    assert_response :success
+    assert_select ".data-request-notice", text: /Countries of Concern/
+  end
+
   test "should get start and redirect for existing data request legal document without pages" do
     login(@orgthree_regular)
     get data_requests_start_url(datasets(:orgthree_crowd))
