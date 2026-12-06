@@ -56,6 +56,8 @@ check the query count does not grow with the number of rows:
 - `Reply#rank` and `Reply.points`: replies loaded with the `points` scope use
   its precomputed `points` column instead of summing votes per reply (admin
   replies, blog replies).
+- `preload_broadcast_replies_counts` (`BlogHelper`): reply counts and the
+  preloaded authors and categories for the posts on the blog index.
 
 ## Setting up Daily Digest Emails
 

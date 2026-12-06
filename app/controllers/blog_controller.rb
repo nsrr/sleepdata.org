@@ -11,7 +11,7 @@ class BlogController < ApplicationController
     scope = scope.joins(:category).merge(Category.where(announcement: false))
     scope = scope.where(user: @author) if @author
     scope = scope.where(category: @category) if @category
-    @broadcasts = scope.page(params[:page]).per(10)
+    @broadcasts = scope.preload(:user, :category).page(params[:page]).per(10)
     respond_to do |format|
       format.html
       format.atom

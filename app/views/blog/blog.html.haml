@@ -7,6 +7,7 @@
 .row
   .col-lg-9
     - if @broadcasts.present?
+      - preload_broadcast_replies_counts(@broadcasts)
       - @broadcasts.each do |broadcast|
         - cover_present = broadcast.cover.present?
         - url = blog_post_path(broadcast.url_hash)
