@@ -58,5 +58,11 @@ Disallow: /
 User-agent: SeekportBot
 Disallow: /
 
+User-agent: Seekport Crawler
+Disallow: /
+
 User-agent: facebookexternalhit
+Disallow: /
+
+User-agent: bingbot
 Disallow: /
