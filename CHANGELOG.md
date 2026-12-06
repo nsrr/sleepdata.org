@@ -15,6 +15,8 @@
     down to about 18)
   - Faster admin agreement reports page: status and tag counts are now grouped
     queries instead of one query per table cell (69 queries down to 16)
+  - Faster admin replies page: reply points reuse the sorted points total and
+    topics, blogs, and authors are preloaded (about 100 queries down to 18)
 
 ## 62.0.0 (December 6, 2026)
 

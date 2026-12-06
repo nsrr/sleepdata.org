@@ -91,8 +91,10 @@ class Reply < ApplicationRecord
     parent.user_id == user_id
   end
 
+  # Uses the `points` column when the reply was loaded with the `points` scope
+  # to avoid a query per reply.
   def rank
-    @rank ||= reply_users.sum(:vote)
+    @rank ||= has_attribute?(:points) ? points.to_i : reply_users.sum(:vote)
   end
 
   def reverse_rank

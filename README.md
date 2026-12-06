@@ -53,6 +53,9 @@ check the query count does not grow with the number of rows:
   Roles on Datasets page (four queries instead of three per dataset).
 - `AdminController#agreement_reports`: status and tag counts for the Agreement
   Reports page come from grouped queries rather than one query per table cell.
+- `Reply#rank` and `Reply.points`: replies loaded with the `points` scope use
+  its precomputed `points` column instead of summing votes per reply (admin
+  replies, blog replies).
 
 ## Setting up Daily Digest Emails
 

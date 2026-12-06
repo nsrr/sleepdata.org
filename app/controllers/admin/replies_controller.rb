@@ -9,7 +9,7 @@ class Admin::RepliesController < ApplicationController
 
   # GET /admin/replies
   def index
-    scope = Reply.current.points
+    scope = Reply.current.points.includes(:user, :topic, :broadcast)
     @replies = scope_order(scope).page(params[:page]).per(40)
   end
 
