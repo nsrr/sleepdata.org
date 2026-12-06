@@ -268,4 +268,32 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @topic.slug
     assert_redirected_to topics_url
   end
+
+  test "topic query count depends on the depth of replies and not their number" do
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get topic_url(@topic)
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    reply_authors = [users(:regular2), users(:regular3), users(:regular)]
+    create_tree = lambda do |i|
+      root = Reply.create!(topic: @topic, user: reply_authors[i % 3], description: "Another reply #{i}")
+      child = Reply.create!(topic: @topic, user: reply_authors[(i + 1) % 3], reply_id: root.id, description: "Nested reply #{i}")
+      Reply.create!(topic: @topic, user: reply_authors[(i + 2) % 3], reply_id: child.id, description: "Deeply nested reply #{i}")
+    end
+    login(users(:regular))
+    # Start with replies nested three levels deep so the depth stays the same.
+    create_tree.call(0)
+    count_queries.call # The first visit records that the topic was read.
+    baseline = count_queries.call
+    (1..6).each { |i| create_tree.call(i) }
+    count_queries.call # Visiting again records the new replies as read.
+    assert_equal baseline, count_queries.call
+    assert_select ".reply-container", minimum: 19
+  end
 end

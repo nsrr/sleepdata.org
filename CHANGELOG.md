@@ -19,6 +19,9 @@
     topics, blogs, and authors are preloaded (about 100 queries down to 18)
   - Faster blog page: reply counts, authors, and categories for the posts on the
     page are loaded together instead of per post (28 queries down to 16)
+  - Faster forum topic and blog post pages: nested replies, authors, votes, and
+    read state are loaded a level at a time instead of per reply (about 100-130
+    queries down to 22-30 for a topic with 31 replies)
   - Faster data requests page: progress, specific purpose, supporting
     documents, and datasets for the listed data requests are loaded in a fixed
     number of queries instead of per request, and the variables on a legal

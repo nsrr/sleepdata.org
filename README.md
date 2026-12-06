@@ -58,6 +58,10 @@ check the query count does not grow with the number of rows:
   replies, blog replies).
 - `preload_broadcast_replies_counts` (`BlogHelper`): reply counts and the
   preloaded authors and categories for the posts on the blog index.
+- `preload_reply_tree` (`RepliesHelper`): nested replies on forum topics and blog
+  posts load one level of replies per query (with authors, vote totals, the
+  viewer's votes, read state, and editable state) instead of several queries per
+  reply. Views then use `reply_children` and `first_reply_of_parent?`.
 - `DataRequest#preload_coverage!`, `preload_dataset_slugs`, and
   `preload_data_request_details`: progress, datasets, specific purpose, and
   supporting documents for the data requests listed on `/data/requests`.

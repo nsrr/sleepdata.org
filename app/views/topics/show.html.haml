@@ -30,6 +30,7 @@
 
 %div{ style: "clear: both;" }
 
+- preload_reply_tree(@topic, @replies)
 = render "replies/index", parent: @topic
 
 - if @page == @topic.last_page(current_user)

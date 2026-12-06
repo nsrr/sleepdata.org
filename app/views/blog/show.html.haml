@@ -63,6 +63,7 @@
           = render "replies/form", reply: reply
 
         %a.anchor-top{ name: "comments" }
+        - preload_reply_tree(@broadcast, @replies)
         = render "replies/index", parent: @broadcast
 
         .center-horizontally= paginate @replies, theme: "bootstrap-small"

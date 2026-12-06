@@ -55,11 +55,34 @@ class Reply < ApplicationRecord
     deleted? || topic&.deleted? || broadcast&.deleted? || user.spammer? || user.shadow_banned?
   end
 
+  # Viewer specific state loaded for many replies at once by
+  # RepliesHelper#preload_reply_tree. Each is keyed by the viewing user's id.
+  def preload_rank!(rank)
+    @rank = rank
+  end
+
+  def preload_vote!(user_id, reply_user)
+    (@preloaded_votes ||= {})[user_id] = reply_user
+  end
+
+  def preload_topic_user!(user_id, topic_user)
+    (@preloaded_topic_users ||= {})[user_id] = topic_user
+  end
+
+  def preload_editable!(user_id, editable)
+    (@preloaded_editable ||= {})[user_id] = editable
+  end
+
   # TODO: Make this work for blog posts
   def unread?(current_user)
     return false unless current_user
     return false unless topic
-    topic_user = topic.topic_users.find_by user: current_user
+    topic_user = \
+      if @preloaded_topic_users&.key?(current_user.id)
+        @preloaded_topic_users[current_user.id]
+      else
+        topic.topic_users.find_by user: current_user
+      end
     topic_user.nil? || (topic_user && topic_user.last_reply_read_id.to_i < id)
   end
 
@@ -122,7 +145,13 @@ class Reply < ApplicationRecord
   end
 
   def vote(current_user)
-    reply_user = reply_users.find_by(user: current_user)
+    user_id = current_user&.id
+    reply_user = \
+      if @preloaded_votes&.key?(user_id)
+        @preloaded_votes[user_id]
+      else
+        reply_users.find_by(user: current_user)
+      end
     return nil unless reply_user
     case reply_user.vote
     when 1
@@ -142,6 +171,8 @@ class Reply < ApplicationRecord
   end
 
   def editable_by?(current_user)
+    return @preloaded_editable[current_user.id] if @preloaded_editable&.key?(current_user.id)
+
     current_user.editable_replies.where(id: id).count == 1
   end
 

@@ -1,6 +1,5 @@
-- reply_scope = reply.parent.replies.where(reply_id: reply.id)
-- reply_scope = reply_scope.shadow_banned(current_user ? current_user.id : nil) unless current_user && current_user.admin?
-- unless reply.deleted_or_parent_deleted? && reply_scope.count.zero? && !current_user&.admin?
+- children = reply_children(reply)
+- unless reply.deleted_or_parent_deleted? && children.empty? && !current_user&.admin?
   %a.anchor-top{ name: reply.anchor }
   %div{ id: "comment-#{reply.id}-container", class: [(level == 0 ? "reply-outer-container" : nil), (reply.unread?(current_user) ? "reply-unread" : "reply-read")], style: "position:relative" }
     .reply-container{ class: (level.even? ? "reply-even" : "reply-odd") }
@@ -26,7 +25,7 @@
           .reply-body-formatted{ data: { object: "reply-show", parent_reply_id: reply.parent_reply_id, reply_id: reply.id } }
             = render "replies/formatted", reply: reply
           - if reply.deleted?
-            - if current_user&.admin? && reply_scope.count.zero?
+            - if current_user&.admin? && children.empty?
               %small= link_to "delete", reply_path(reply), method: :delete, remote: true, data: { confirm: "Delete this comment?" }, class: "text-danger"
           - else
             - new_reply = reply.parent.replies.new(reply_id: reply.id)
@@ -41,7 +40,7 @@
                 - async_write_a_reply_path = async_parent_reply_path(topic_id: reply.parent, parent_reply_id: parent_reply_id, reply_id: reply_id)
                 - method = :post
                 - remote = true
-                - if reply.parent.replies.first == reply
+                - if first_reply_of_parent?(reply)
                   - method = :get
                   - remote = nil
                   - async_write_a_reply_path = page_topic_path(reply.parent, page: reply.parent.last_page(current_user), anchor: "write-a-reply")
@@ -53,11 +52,5 @@
                 %small= link_to "edit", edit_reply_path(reply), remote: true, class: "text-muted"
                 %small= link_to "delete", reply_path(reply), method: :delete, remote: true, data: { confirm: "Delete this comment?" }, class: "text-muted"
             %div{ id: "comment_container_#{parent_reply_id}_#{reply_id}", style: "display:none" }
-          - if params[:sort_by] == "new"
-            - reply_scope = reply_scope.order(id: :desc)
-          - elsif params[:sort_by] == "best"
-            - reply_scope = reply_scope.order(:id)
-          - else
-            - reply_scope = reply_scope.order(:id)
-          - reply_scope.each do |child_reply|
+          - children.each do |child_reply|
             = render "replies/show", reply: child_reply, level: level + 1, include_parent_title: false
