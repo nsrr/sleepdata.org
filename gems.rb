@@ -13,7 +13,7 @@ gem "autoprefixer-rails"
 gem "acts_as_textcaptcha",        "~> 4.6.0"
 gem "bootstrap",                  "~> 4.4.1"
 gem "carrierwave",                "~> 2.2.1"
-gem "concurrent-ruby",            "1.3.4"
+gem "concurrent-ruby",            ">= 1.3.7"
 gem "devise",                     "~> 4.8.0"
 gem "differ",                     "~> 0.1.2"
 gem "figaro",                     "~> 1.2.0"
@@ -27,7 +27,7 @@ gem "net-pop",                    require: false
 gem "net-smtp",                   require: false
 gem "pg_search",                  "~> 2.3.5"
 gem "redcarpet",                  "~> 3.5.1"
-gem "rubyzip",                    "~> 2.3.0"
+gem "rubyzip",                    ">= 3.4.0"
 gem "sitemap_generator",          "~> 6.0.1"
 
 # Rails defaults.
@@ -52,7 +52,9 @@ group :test do
   gem "minitest"
   gem "puma"
   gem "rails-controller-testing"
-  gem "selenium-webdriver"
+  # selenium-webdriver 4.33+ (the first to allow rubyzip 3) requires Ruby 3.2+, so
+  # system tests need Ruby 3.2+. Production runs Ruby 3.1 and does not need it.
+  gem "selenium-webdriver" if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.2")
   gem "simplecov",                "~> 0.16.1", require: false
 end
 # rubocop:enable Layout/ExtraSpacing

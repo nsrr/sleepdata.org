@@ -1,6 +1,10 @@
 ## 63.0.0
 
 ### Enhancements
+- **General Changes**
+  - Updated rubyzip to 3.x and concurrent-ruby to 1.3.8 to address security
+    alerts (data request exports use the rubyzip 3 API; system tests that use
+    selenium-webdriver now require Ruby 3.2 or newer)
 - **Performance Changes**
   - Faster datasets page: the file count, total file size, and variable count
     shown on each dataset card are now cached on the dataset and refreshed when

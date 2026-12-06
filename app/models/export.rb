@@ -58,9 +58,9 @@ class Export < ApplicationRecord
     temp_zip_file = Tempfile.new(zip_name)
     begin
       # Initialize temp zip file.
-      Zip::OutputStream.open(temp_zip_file) { |zos| }
+      Zip::OutputStream.open(temp_zip_file.path) { |zos| }
       # Write to temp zip file.
-      Zip::File.open(temp_zip_file, Zip::File::CREATE) do |zip|
+      Zip::File.open(temp_zip_file.path, create: true) do |zip|
         all_files.uniq.each do |location, input_file|
           # Two arguments:
           # - The name of the file as it will appear in the archive

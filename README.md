@@ -69,6 +69,18 @@ check the query count does not grow with the number of rows:
   only use it on records that are displayed and not modified afterwards (`reload`
   clears it).
 
+## Dependency Notes
+
+- Production runs Ruby 3.1. `selenium-webdriver` (system tests only) is only
+  loaded on Ruby 3.2+, because the versions that allow rubyzip 3 require Ruby 3.2.
+  Run system tests (`rails test:system`) on Ruby 3.2 or newer.
+- `rubyzip` is 3.x. Use `Zip::File.open(path, create: true)` rather than the
+  removed `Zip::File::CREATE` constant.
+- `concurrent-ruby` 1.3.5+ no longer loads `logger`, which Rails 6.1 expects, so
+  `config/boot.rb` requires it. Remove that line after upgrading Rails.
+- `devise` 5 requires Rails 7.0 or newer, so Devise stays on 4.8 until Rails is
+  upgraded.
+
 ## Setting up Daily Digest Emails
 
 Edit Cron Jobs `sudo crontab -e` to run the task `lib/tasks/daily_digest.rake`
