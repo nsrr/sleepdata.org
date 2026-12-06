@@ -31,6 +31,16 @@ backfills existing datasets. To refresh a dataset manually:
 RAILS_ENV=production rails runner 'Dataset.find_by_param("shhs").recompute_cached_stats!'
 ```
 
+## Cached Download Totals
+
+The admin stats page shows total files and bytes downloaded per dataset. Instead
+of scanning the very large `dataset_file_audits` table on every load, the totals
+are cached on the `datasets` table (`download_files_count`,
+`download_files_size`) and kept current as audits are created and destroyed. The
+migration backfills existing datasets. If the totals ever drift, recompute them
+with `RAILS_ENV=production rails counters:reset` (this scans the audit table
+once).
+
 ## Setting up Daily Digest Emails
 
 Edit Cron Jobs `sudo crontab -e` to run the task `lib/tasks/daily_digest.rake`

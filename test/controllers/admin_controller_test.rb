@@ -32,6 +32,45 @@ class AdminControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "should show cached download totals on stats" do
+    dataset = datasets(:released)
+    dataset.update_columns(download_files_count: 1234, download_files_size: 3.megabytes)
+    login(@admin)
+    get admin_stats_url
+    assert_response :success
+    assert_select "tr", text: /#{dataset.slug}.*1,234 files.*3 MB/m
+  end
+
+  test "should count approved regular members per dataset on stats" do
+    dataset = datasets(:released)
+    expected = dataset.agreements.regular_members.where(status: "approved").group(:user_id).count.count
+    assert_operator expected, :>, 0
+    login(@admin)
+    get admin_stats_url
+    assert_response :success
+    row = css_select("tr").find { |tr| tr.at_css("a[href='#{dataset_path(dataset)}']") && tr.css("td").size == 2 }
+    assert_equal expected.to_s, row.css("td").last.text.strip
+  end
+
+  test "stats query count does not grow with the number of datasets" do
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get admin_stats_url
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    login(@admin)
+    baseline = count_queries.call
+    5.times do |i|
+      Dataset.create!(user: users(:admin), organization: organizations(:one), name: "Extra #{i}", slug: "extra-#{i}", description: "Extra")
+    end
+    assert_equal baseline, count_queries.call
+  end
+
   test "should not get stats for regular user" do
     login(@regular)
     get admin_stats_url

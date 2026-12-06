@@ -38,8 +38,7 @@
         %td.text-center= number_with_delimiter Agreement.current.regular_members.where(status: ["submitted", "approved", "resubmit", "expired"]).count
         %td.text-center= number_with_delimiter Agreement.current.regular_members.where(status: ["approved", "expired"]).count
 
-- all_downloads_files = DatasetFileAudit.group(:dataset_id).count
-- all_downloads_file_sizes = DatasetFileAudit.group(:dataset_id).sum(:file_size)
+- approved_regular_members = Agreement.current.regular_members.where(status: "approved").joins(:requests).group("requests.dataset_id").distinct.count("agreements.user_id")
 
 .dashboard-container
   .dashboard-title
@@ -55,17 +54,15 @@
           %th Dataset
           %th.text-center{ colspan: 2 } Files Downloaded
       - Dataset.current.order(:release_date, :name).each do |dataset|
-        - all_downloads_files[dataset.id] ||= 0
-        - all_downloads_file_sizes[dataset.id] ||= 0
         %tr
           %td.nowrap= link_to dataset.slug, audits_dataset_path(dataset)
-          %td.text-right.nowrap= pluralize number_with_delimiter(all_downloads_files[dataset.id]), "file"
-          %td.nowrap= number_to_human_size all_downloads_file_sizes[dataset.id]
+          %td.text-right.nowrap= pluralize number_with_delimiter(dataset.download_files_count), "file"
+          %td.nowrap= number_to_human_size dataset.download_files_size
       %tfoot
         %tr
           %th Total
-          %th.text-right.nowrap= pluralize number_with_delimiter(all_downloads_files.values.sum), "file"
-          %th.nowrap= number_to_human_size all_downloads_file_sizes.values.sum
+          %th.text-right.nowrap= pluralize number_with_delimiter(Dataset.sum(:download_files_count)), "file"
+          %th.nowrap= number_to_human_size Dataset.sum(:download_files_size)
 
 .dashboard-container
   .dashboard-title
@@ -86,5 +83,5 @@
               = link_to dataset do
                 .d-none.d-md-inline-block= dataset.name
                 .d-inline-block.d-md-none= dataset.slug
-            %td.text-center= number_with_delimiter dataset.agreements.regular_members.where(status: "approved").group(:user_id).count.count
+            %td.text-center= number_with_delimiter approved_regular_members[dataset.id].to_i
 

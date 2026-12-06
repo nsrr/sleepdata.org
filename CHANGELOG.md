@@ -6,6 +6,10 @@
     shown on each dataset card are now cached on the dataset and refreshed when
     files are synced or the default dictionary version changes (about 143
     queries down to about 14 per page)
+  - Faster admin stats page: download totals per dataset are now cached on the
+    dataset and kept current as files are downloaded, and approved members per
+    dataset are counted in one query (about 25 seconds down to about 0.1
+    seconds)
 
 ## 62.0.0 (December 6, 2026)
 
