@@ -183,6 +183,45 @@ class Dataset < ApplicationRecord
     )
   end
 
+  # Reviewers, editors, and viewers for many datasets in four queries (instead of
+  # three queries per dataset), returned as
+  # `{ dataset_id => { reviewers: [User], editors: [User], viewers: [User] } }`
+  # with each list ordered by full name. Uses the same definitions as
+  # #reviewers, #editors, and #viewers.
+  def self.role_users_by_dataset(datasets)
+    datasets = datasets.to_a
+    dataset_ids = datasets.map(&:id)
+    organization_ids = datasets.map(&:organization_id).uniq
+    dataset_roles = Hash.new { |hash, key| hash[key] = Hash.new { |inner, role| inner[role] = [] } }
+    DatasetUser.where(dataset_id: dataset_ids, role: %w(reviewer editor viewer))
+               .pluck(:dataset_id, :role, :user_id).each do |dataset_id, role, user_id|
+      dataset_roles[dataset_id][role] << user_id
+    end
+    organization_users = OrganizationUser.where(organization_id: organization_ids)
+                                         .pluck(:organization_id, :user_id, :editor, :review_role)
+                                         .group_by(&:first)
+
+    ids_by_dataset = datasets.to_h do |dataset|
+      members = organization_users[dataset.organization_id] || []
+      [
+        dataset.id,
+        {
+          reviewers: dataset_roles[dataset.id]["reviewer"] +
+                     members.select { |_, _, _, review_role| %w(regular principal).include?(review_role) }.map { |_, user_id, _, _| user_id },
+          editors: [dataset.user_id] + dataset_roles[dataset.id]["editor"] +
+                   members.select { |_, _, editor, _| editor }.map { |_, user_id, _, _| user_id },
+          viewers: [dataset.user_id] + dataset_roles[dataset.id]["viewer"] + members.map { |_, user_id, _, _| user_id }
+        }
+      ]
+    end
+
+    all_ids = ids_by_dataset.values.flat_map(&:values).flatten.compact.uniq
+    users = User.current.where(id: all_ids).order(:full_name).to_a
+    ids_by_dataset.transform_values do |roles|
+      roles.transform_values { |ids| users.select { |user| ids.include?(user.id) } }
+    end
+  end
+
   def approved_data_request?(current_user)
     agreements.where(status: "approved", user: current_user).not_expired.count.positive?
   end

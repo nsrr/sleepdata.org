@@ -10,6 +10,9 @@
     dataset and kept current as files are downloaded, and approved members per
     dataset are counted in one query (about 25 seconds down to about 0.1
     seconds)
+  - Faster admin roles page: reviewers, editors, and viewers for all datasets
+    are loaded in four queries instead of three per dataset (about 190 queries
+    down to about 18)
 
 ## 62.0.0 (December 6, 2026)
 

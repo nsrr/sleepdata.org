@@ -41,6 +41,17 @@ migration backfills existing datasets. If the totals ever drift, recompute them
 with `RAILS_ENV=production rails counters:reset` (this scans the audit table
 once).
 
+## Batched Lookups on List Pages
+
+List and report pages should not run queries per row. The pages that do this
+load what they need up front in a fixed number of queries and have tests that
+check the query count does not grow with the number of rows:
+
+- `preload_data_access` (`DatasetsHelper`): dataset cards on the datasets index.
+- `preload_topic_reading` (`TopicsHelper`): the forum index.
+- `Dataset.role_users_by_dataset`: reviewers, editors, and viewers for the admin
+  Roles on Datasets page (four queries instead of three per dataset).
+
 ## Setting up Daily Digest Emails
 
 Edit Cron Jobs `sudo crontab -e` to run the task `lib/tasks/daily_digest.rake`

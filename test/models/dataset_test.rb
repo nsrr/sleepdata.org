@@ -97,4 +97,41 @@ class DatasetTest < ActiveSupport::TestCase
     assert_equal dataset.dataset_files.current.where(is_file: true).count, dataset.reload.current_files_count
     assert_operator dataset.current_files_count, :>, 0
   end
+
+  test "role_users_by_dataset matches the per-dataset role queries" do
+    datasets = Dataset.current.order(:release_date, :name).to_a
+    users = User.current.to_a
+    # Add roles through each source (dataset users and organization members) and
+    # a deleted user, who must be excluded.
+    datasets.first(3).each_with_index do |dataset, index|
+      DatasetUser.where(dataset: dataset, user: users[index]).first_or_create!(role: %w(reviewer editor viewer)[index], approved: true)
+    end
+    users.last.update_columns(deleted: true)
+
+    role_users = Dataset.role_users_by_dataset(datasets)
+    nonempty = 0
+    datasets.each do |dataset|
+      %i(reviewers editors viewers).each do |role|
+        expected = dataset.public_send(role).order(:full_name)
+        assert_equal expected.map(&:id).sort, role_users[dataset.id][role].map(&:id).sort,
+                     "#{role} differ for #{dataset.slug}"
+        assert_equal expected.map(&:full_name), role_users[dataset.id][role].map(&:full_name),
+                     "#{role} order differs for #{dataset.slug}"
+        nonempty += 1 if expected.any?
+      end
+    end
+    assert_operator nonempty, :>, 3
+    assert_not_includes role_users.values.flat_map(&:values).flatten, users.last
+  end
+
+  test "role_users_by_dataset uses a constant number of queries" do
+    datasets = Dataset.current.to_a
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      queries << payload[:sql] unless %w(SCHEMA CACHE).include?(payload[:name])
+    end
+    Dataset.role_users_by_dataset(datasets)
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+    assert_operator queries.size, :<=, 4, queries.join("\n")
+  end
 end

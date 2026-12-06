@@ -26,6 +26,35 @@ class AdminControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_url
   end
 
+  test "roles query count does not grow with the number of datasets" do
+    count_queries = lambda do
+      queries = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        queries += 1 unless %w(SCHEMA CACHE).include?(payload[:name])
+      end
+      get admin_roles_url
+      assert_response :success
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries
+    end
+    login(@admin)
+    baseline = count_queries.call
+    5.times do |i|
+      Dataset.create!(user: users(:admin), organization: organizations(:one), name: "Extra #{i}", slug: "extra-#{i}", description: "Extra")
+    end
+    assert_equal baseline, count_queries.call
+  end
+
+  test "should show dataset roles for admin" do
+    dataset = datasets(:released)
+    DatasetUser.create!(dataset: dataset, user: users(:regular), role: "reviewer", approved: true)
+    login(@admin)
+    get admin_roles_url
+    assert_response :success
+    row = css_select("tr").find { |tr| tr.at_css("a[href='#{collaborators_dataset_path(dataset)}']") }
+    assert_includes row.css("td")[1].css("span").map { |span| span["title"] }, users(:regular).username
+  end
+
   test "should get stats for admin" do
     login(@admin)
     get admin_stats_url
